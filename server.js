@@ -4652,7 +4652,11 @@ hubBusinessApi=installHubBusiness(app,{
 // Familien-Adventskalender: feste persönliche Nikolausbriefe, keine Codes im Frontend.
 app.post('/api/advent/nikolaus-letter', (req,res)=>{
   res.setHeader('Cache-Control','no-store, private');
-  if(Date.now()<Date.UTC(2026,11,6,5,0,0))return res.status(403).json({ok:false,error:'locked'});
+  const previewSecret=process.env.ADVENT_NIKOLAUS_PREVIEW_SECRET;
+  const previewRequested=req.body?.preview===true;
+  const previewAuthorized=previewRequested && Boolean(previewSecret) && typeof req.body?.previewSecret==='string' && req.body.previewSecret===previewSecret;
+  if(previewRequested&&!previewAuthorized)return res.status(403).json({ok:false,error:'preview_denied'});
+  if(!previewAuthorized&&Date.now()<Date.UTC(2026,11,6,5,0,0))return res.status(403).json({ok:false,error:'locked'});
   const name=typeof req.body?.name==='string'?req.body.name.trim().toLowerCase():'';
   const envKey=({janina:'ADVENT_NIKOLAUS_JANINA',petra:'ADVENT_NIKOLAUS_PETRA',martin:'ADVENT_NIKOLAUS_MARTIN'})[name];
   if(!Object.prototype.hasOwnProperty.call({janina:1,petra:1,martin:1},name))return res.status(404).json({ok:false,error:'unknown_name'});
