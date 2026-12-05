@@ -4443,7 +4443,7 @@ const app = express();
 // CORS for GitHub Pages / mobile browsers (stats/presence endpoints).
 // NOTE: WebSocket is unchanged; this only affects HTTP requests.
 app.use((req, res, next) => {
-  if (req.path.startsWith('/api/profile') || req.path.startsWith('/api/hub') || req.path.startsWith('/api/engine2') || req.path.startsWith('/api/deal-or-no-deal') || req.path.startsWith('/api/christmas-ice') || req.path.startsWith('/api/christmas-hats') || req.path.startsWith('/api/christoph-surprise') || req.path.startsWith('/api/dog/host-gift') || req.path.startsWith('/api/dog/welcome') || req.path.startsWith('/api/dog/materials') || req.path.startsWith('/api/dog/forge') || req.path.startsWith('/api/dog/gates') || req.path.startsWith('/api/dog/developer') || req.path.startsWith('/api/dog/preview') || req.path.startsWith('/api/dog/live-bots') || /^\/skyjo\/S[A-HJ-NP-Z2-9]{9}(?:\/|$)/.test(req.path)) {
+  if (req.path.startsWith('/api/advent/') || req.path.startsWith('/api/profile') || req.path.startsWith('/api/hub') || req.path.startsWith('/api/engine2') || req.path.startsWith('/api/deal-or-no-deal') || req.path.startsWith('/api/christmas-ice') || req.path.startsWith('/api/christmas-hats') || req.path.startsWith('/api/christoph-surprise') || req.path.startsWith('/api/dog/host-gift') || req.path.startsWith('/api/dog/welcome') || req.path.startsWith('/api/dog/materials') || req.path.startsWith('/api/dog/forge') || req.path.startsWith('/api/dog/gates') || req.path.startsWith('/api/dog/developer') || req.path.startsWith('/api/dog/preview') || req.path.startsWith('/api/dog/live-bots') || /^\/skyjo\/S[A-HJ-NP-Z2-9]{9}(?:\/|$)/.test(req.path)) {
     const origin = String(req.get('origin') || '');
     const allowed = (process.env.PROFILE_ALLOWED_ORIGINS || 'https://schmitti92.github.io')
       .split(',').map(v => v.trim()).filter(Boolean);
@@ -4648,6 +4648,17 @@ hubBusinessApi=installHubBusiness(app,{
   verifyProfile:profileStatsV8.identity,
   getSeat:sharedLobby.businessSeat,
   getFirestore:()=>{if(!profileProjectMatches)return null;initFirebaseIfConfigured();return firestore;}
+});
+// Familien-Adventskalender: feste persönliche Nikolausbriefe, keine Codes im Frontend.
+app.post('/api/advent/nikolaus-letter', (req,res)=>{
+  res.setHeader('Cache-Control','no-store, private');
+  if(Date.now()<Date.UTC(2026,11,6,5,0,0))return res.status(403).json({ok:false,error:'locked'});
+  const name=typeof req.body?.name==='string'?req.body.name.trim().toLowerCase():'';
+  const envKey=({janina:'ADVENT_NIKOLAUS_JANINA',petra:'ADVENT_NIKOLAUS_PETRA',martin:'ADVENT_NIKOLAUS_MARTIN'})[name];
+  if(!Object.prototype.hasOwnProperty.call({janina:1,petra:1,martin:1},name))return res.status(404).json({ok:false,error:'unknown_name'});
+  const code=process.env[envKey];
+  if(!code)return res.status(503).json({ok:false,error:'not_ready'});
+  return res.json({ok:true,name:name.charAt(0).toUpperCase()+name.slice(1),code,amount:5});
 });
 app.get("/", (_req, res) => res.status(200).send(`barikade-server ok · ${SERVER_BUILD}`));
 app.get("/health", (_req, res) =>
